@@ -3,6 +3,9 @@ local _, ns = ...
 -- Modules that can be switched off. Profiles are always on.
 local MODULES = { "stealth", "copy" }
 
+-- The logo as part of a text, at the height of that text
+ns.LOGO = "|TInterface\\AddOns\\aZeroToolBox\\Media\\Logo:0|t"
+
 -- Called after a module is switched on or off, for modules that need to refresh
 ns.OnToggle = {}
 
@@ -23,7 +26,7 @@ function ns.SetOn(module, on)
 end
 
 function ns.Print(message)
-    DEFAULT_CHAT_FRAME:AddMessage("|cFF33FF99aZeroToolBox|r: " .. tostring(message))
+    DEFAULT_CHAT_FRAME:AddMessage(ns.LOGO .. " |cFF33FF99aZeroToolBox|r: " .. tostring(message))
 end
 
 local function State(module)

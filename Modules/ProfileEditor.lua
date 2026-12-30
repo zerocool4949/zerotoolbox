@@ -133,7 +133,7 @@ local function CreateEditor()
     ButtonFrameTemplate_HidePortrait(f)
     ButtonFrameTemplate_HideButtonBar(f)
     f.Inset:Hide()
-    f:SetTitle("Edit addon profile")
+    f:SetTitle(ns.LOGO .. " Edit addon profile")
     table.insert(UISpecialFrames, "ZeroToolBoxProfileEditor") -- closes with Escape
 
     f.dropdown = CreateFrame("DropdownButton", nil, f, "WowStyle1DropdownTemplate")

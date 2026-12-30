@@ -16,6 +16,7 @@ There is no build system, package manager, or test suite. The WoW client loads t
 - `Modules/StealthVignette.lua` - darkens the screen edges while stealthed. `/js`. Module key `stealth`.
 - `Modules/CopyName.lua` - right-click "Copy Name-Realm". Based on Copy Name-Realm by Mellordo (MIT). Module key `copy`.
 - `Options.lua` - loaded last: settings page in Esc > Options > AddOns, built with Blizzard's `Settings` API.
+- `Media/Logo.tga` - the logo in game (64x64, 32-bit TGA), used by the `.toc` and `ns.LOGO`. Must ship with the addon. `logo.png` is the large version for the README.
 - `LICENSE-CopyNameRealm.txt` - must ship with the addon.
 
 ## Conventions

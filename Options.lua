@@ -8,7 +8,7 @@ end
 
 local function CreateOptions()
     local layout
-    category, layout = Settings.RegisterVerticalLayoutCategory("aZeroToolBox")
+    category, layout = Settings.RegisterVerticalLayoutCategory("aZeroToolBox " .. ns.LOGO)
 
     local function Checkbox(key, name, tooltip, get, set)
         local setting = Settings.RegisterProxySetting(category, "ZeroToolBox_" .. key,

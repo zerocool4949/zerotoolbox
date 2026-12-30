@@ -529,7 +529,7 @@ function AP:UpdateButtonLabel()
     local button = _G.ZeroToolBoxProfilesButton
     if not button then return end
 
-    button:SetText("Profile: " .. ShortProfileLabel(self:GetActiveProfileName()))
+    button:SetText(ns.LOGO .. " Profile: " .. ShortProfileLabel(self:GetActiveProfileName()))
 
     local fontString = button:GetFontString()
     local width = fontString and (fontString:GetStringWidth() + 30) or 90

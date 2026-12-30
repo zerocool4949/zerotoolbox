@@ -1,3 +1,5 @@
+<img src="logo.png" width="96" alt="aZeroToolBox logo">
+
 # aZeroToolBox
 
 Small World of Warcraft (retail) tools in one addon.
