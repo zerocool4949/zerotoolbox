@@ -3,7 +3,7 @@
 ## IconTexture: Interface\Icons\INV_Misc_Wrench_01
 ## Author: Zerocool
 ## Notes: Addon profiles, stealth screen effect and right-click Copy Name-Realm. Options: /ztb
-## Version: 1.2.1
+## Version: 1.2.2
 ## SavedVariables: ZeroToolBoxDB
 
 Core.lua
