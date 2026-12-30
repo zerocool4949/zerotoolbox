@@ -6,7 +6,7 @@ Small World of Warcraft (retail) tools in one addon.
 |---|---|---|
 | Addon profiles | Save, load, import and export sets of enabled addons, from a button in the AddOns list. The editor shows which addons are gone or missing from a profile | `/ap`, `/ztb edit` |
 | Stealth effect | Darkens the screen edges while you are stealthed | `/js` |
-| Copy Name-Realm | Adds "Copy Name-Realm" to the right-click menu of players | |
+| Copy Name-Realm | Adds "Copy Name-Realm" to the right-click menu of players and Battle.net friends | |
 
 ## Install
 

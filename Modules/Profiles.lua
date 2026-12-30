@@ -6,33 +6,20 @@ local EXPORT_PREFIX = "AddonProfil:1:" -- old addon name, kept so existing expor
 local AP = {}
 ns.Profiles = AP
 
-local AddOns = C_AddOns or {}
-local EnableAddOn = AddOns.EnableAddOn or EnableAddOn
-local DisableAddOn = AddOns.DisableAddOn or DisableAddOn
-local GetNumAddOns = AddOns.GetNumAddOns or GetNumAddOns
-local GetAddOnInfo = AddOns.GetAddOnInfo or GetAddOnInfo
-local IsAddOnLoaded = AddOns.IsAddOnLoaded or IsAddOnLoaded
+local EnableAddOn = C_AddOns.EnableAddOn
+local DisableAddOn = C_AddOns.DisableAddOn
+local GetNumAddOns = C_AddOns.GetNumAddOns
+local GetAddOnInfo = C_AddOns.GetAddOnInfo
+local GetAddOnEnableState = C_AddOns.GetAddOnEnableState
 
+-- Fails for addons that are not installed, which imported profiles can name
 local function GetAddOnMetadata(name, tag)
-    local api = AddOns.GetAddOnMetadata or _G.GetAddOnMetadata
-    if not api then return end
-
-    local ok, value = pcall(api, name, tag)
+    local ok, value = pcall(C_AddOns.GetAddOnMetadata, name, tag)
     if ok then return value end
 end
 
-local function GetAddOnEnableState(character, name)
-    if AddOns.GetAddOnEnableState then
-        return AddOns.GetAddOnEnableState(name, character)
-    end
-
-    return _G.GetAddOnEnableState(character, name)
-end
-
 local function PlayerKey()
-    if UnitGUID then
-        return UnitGUID("player")
-    end
+    return UnitGUID("player")
 end
 
 local function AddonName(index)
@@ -64,6 +51,20 @@ local function FilterProtected(list)
     local result = {}
     for _, name in ipairs(list) do
         if not IsProtectedAddon(name) then
+            table.insert(result, name)
+        end
+    end
+    return result
+end
+
+-- Addons that are gone can't be enabled, so they must not count when comparing
+local function FilterInstalled(list)
+    local installed, result = {}, {}
+    for name in EachAddonName() do
+        installed[name] = true
+    end
+    for _, name in ipairs(list) do
+        if installed[name] then
             table.insert(result, name)
         end
     end
@@ -179,15 +180,6 @@ local function DecodeProfileExport(text)
     return name, addons
 end
 
-local function RefreshAddonList()
-    if AddonList_Update then
-        AddonList_Update()
-    elseif _G.AddonList and _G.AddonList:IsShown() then
-        _G.AddonList:Hide()
-        _G.AddonList:Show()
-    end
-end
-
 function AP:Print(message)
     ns.Print(message)
 end
@@ -204,7 +196,7 @@ function AP:GetProfileName(profile)
     end
 
     local data = self:EnsureData()
-    local set = data.AddonSet and data.AddonSet[profile]
+    local set = data.AddonSet[profile]
     return set and set.name or ("Profile " .. tostring(profile))
 end
 
@@ -213,7 +205,7 @@ function AP:CaptureEnabledAddons()
     local character = PlayerKey()
 
     for name in EachAddonName() do
-        if GetAddOnEnableState(character, name) > 0 then
+        if GetAddOnEnableState(name, character) > 0 then
             table.insert(enabled, name)
         end
     end
@@ -241,14 +233,14 @@ function AP:GetActiveProfile()
             return DEFAULT_PROFILE
         end
     elseif stored and data.AddonSet[stored] then
-        if data.reloadRequired or SetsEqual(current, data.AddonSet[stored]) then
+        if data.reloadRequired or SetsEqual(current, FilterInstalled(data.AddonSet[stored])) then
             return stored
         end
     end
 
     for i = 1, PROFILE_LIMIT do
         local set = data.AddonSet[i]
-        if set and SetsEqual(current, set) then
+        if set and SetsEqual(current, FilterInstalled(set)) then
             data.activeProfile = i
             return i
         end
@@ -294,7 +286,7 @@ function AP:GetProfileAddons(profile)
     end
 
     local data = self:EnsureData()
-    return data.AddonSet and data.AddonSet[profile]
+    return data.AddonSet[profile]
 end
 
 function AP:SaveProfile(profile, name)
@@ -303,7 +295,7 @@ function AP:SaveProfile(profile, name)
     data.AddonSet[profile] = {}
 
     for _, addonName in ipairs(self:CaptureEnabledAddons()) do
-        if addonName ~= ADDON_NAME and not IsProtectedAddon(addonName) then
+        if not IsProtectedAddon(addonName) then
             table.insert(data.AddonSet[profile], addonName)
         end
     end
@@ -360,7 +352,7 @@ function AP:ApplyProfile(profile)
     if profile == DEFAULT_PROFILE then
         source = self.defaultSet or {}
     else
-        source = data.AddonSet and data.AddonSet[profile]
+        source = data.AddonSet[profile]
     end
 
     if not source then return end
@@ -385,7 +377,7 @@ function AP:ApplyProfile(profile)
     data.activeProfile = profile
     data.reloadRequired = true
     StaticPopup_Show("ZEROTOOLBOX_RELOAD")
-    RefreshAddonList()
+    AddonList_Update()
     self:UpdateButtonLabel()
 end
 
@@ -429,7 +421,7 @@ function AP:ImportProfile(text)
     local data = self:EnsureData()
     data.AddonSet[profile] = {}
     for _, addonName in ipairs(addons) do
-        if addonName ~= ADDON_NAME and not IsProtectedAddon(addonName) then
+        if not IsProtectedAddon(addonName) then
             table.insert(data.AddonSet[profile], addonName)
         end
     end
@@ -461,7 +453,7 @@ function AP:PopulateProfilesMenu(level)
     if level == 1 then
         local data = self:EnsureData()
         local active = self:GetActiveProfile()
-        AddMenuItem(level, "Active: " .. (active and self:GetProfileName(active) or "Custom"), { isTitle = 1 })
+        AddMenuItem(level, "Active: " .. self:GetActiveProfileName(), { isTitle = 1 })
         AddMenuItem(level, "New Profile", { func = function() AP:ShowCreateDialog() end })
         AddMenuItem(level, "Import Profile", { func = function() AP:ShowImportDialog() end })
         if ShouldShowDefaultProfile(data) then
@@ -515,7 +507,7 @@ function AP:PopulateProfilesMenu(level)
             AddMenuItem(level, "Save Current Addons Here", { func = function() AP:ShowCopyDialog(profile) end })
             AddMenuItem(level, "Export Profile", { func = function() AP:ShowExportDialog(profile) end })
             AddMenuItem(level, "Delete", { func = function() AP:DeleteProfile(profile) end })
-        elseif CountSavedProfiles(self:EnsureData()) > 0 then
+        else
             AddMenuItem(level, "Export Profile", { func = function() AP:ShowExportDialog(profile) end })
             AddMenuItem(level, "Delete", { func = function() AP:DeleteProfile(profile) end })
         end
@@ -691,16 +683,12 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:SetScript("OnEvent", function(_, event, name)
-    if event == "ADDON_LOADED" and name ~= ADDON_NAME then
-        AP:AttachButton()
-        return
+    if event == "ADDON_LOADED" then
+        if name ~= ADDON_NAME then return end
+        -- Loading the addon again means the UI was reloaded, so the profile is applied
+        AP:EnsureData().reloadRequired = nil
     end
 
-    local data = AP:EnsureData()
     AP:CaptureDefault()
     AP:AttachButton()
-
-    if data.reloadRequired and IsAddOnLoaded and IsAddOnLoaded(ADDON_NAME) then
-        data.reloadRequired = nil
-    end
 end)

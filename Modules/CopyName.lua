@@ -21,6 +21,16 @@ local function NormalizeRealm(realm)
 end
 
 local function FindNameRealm(owner, contextData)
+    -- Battle.net friends: the menu's own name is the account name, so only use the character
+    if contextData and contextData.bnetIDAccount then
+        local accountInfo = C_BattleNet.GetAccountInfoByID(contextData.bnetIDAccount)
+        local character = accountInfo and accountInfo.gameAccountInfo
+        if character then
+            return character.characterName, character.realmName
+        end
+        return
+    end
+
     -- 1. Standard Unit Menus (Portraits, Targets, Roster frames)
     if contextData and contextData.unit then
         local name, realm = UnitName(contextData.unit)
@@ -29,56 +39,38 @@ local function FindNameRealm(owner, contextData)
 
     -- 2. Modern Chat Windows & Communities/Guild Roster Items
     if contextData and contextData.name then
-        local name = contextData.name
-        local realm = contextData.server
-        if name then return name, realm end
+        return contextData.name, contextData.server
     end
 
-    -- 3. Battle.net Chat Dropdowns
-    if contextData and contextData.bnetIDAccount then
-        local accountInfo = C_BattleNet.GetAccountInfoByID(contextData.bnetIDAccount)
-        if accountInfo and accountInfo.gameAccountInfo and accountInfo.gameAccountInfo.characterName then
-            local name = accountInfo.gameAccountInfo.characterName
-            local realm = accountInfo.gameAccountInfo.realmName
-            return name, realm
-        end
-    end
-
-    -- 4. LFG Applicant List (People applying to YOUR group)
+    -- 3. LFG Applicant List (People applying to YOUR group)
     if owner and owner.memberIdx then
         local parent = owner:GetParent()
         if parent and parent.applicantID then
             local fullName = C_LFGList.GetApplicantMemberInfo(parent.applicantID, owner.memberIdx)
-            if fullName then
-                if issecretvalue(fullName) then return end
-                local name, realm = strsplit("-", fullName)
-                return name, realm
-            end
+            if fullName then return fullName end
         end
     end
 
-    -- 5. LFG Search Result Leader (Browsing OTHER groups)
+    -- 4. LFG Search Result Leader (Browsing OTHER groups)
     if owner and owner.resultID then
         local info = C_LFGList.GetSearchResultInfo(owner.resultID)
-        if info and info.leaderName then
-            if issecretvalue(info.leaderName) then return end
-            local name, realm = strsplit("-", info.leaderName)
-            return name, realm
-        end
+        if info then return info.leaderName end
     end
 end
 
 local function GetNameRealm(owner, contextData)
     local name, realm = FindNameRealm(owner, contextData)
     -- Names can be secret (e.g. in arenas), addons can't compare or edit those
-    if issecretvalue(name) or issecretvalue(realm) or not name then return end
-    return name, NormalizeRealm(realm)
+    if issecretvalue(name) or issecretvalue(realm) or not name or name == "" then return end
+    -- Some menus give "Name-Realm" as the name
+    local shortName, nameRealm = name:match("^([^-]+)%-(.+)$")
+    return shortName or name, NormalizeRealm(nameRealm or realm)
 end
 
 local CopyMessage
 
 local function ShowCopiedMessage(anchorFrame)
-    local useUIParent = not ns.DB("copy").keepOpen or not anchorFrame or not anchorFrame:IsShown()
+    local useUIParent = not ns.DB("copy").keepOpen or not anchorFrame:IsShown()
     local parent = useUIParent and UIParent or anchorFrame
 
     if not CopyMessage then
@@ -120,7 +112,6 @@ local function CreateCopyFrame()
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
-    f:RegisterForDrag("LeftButton")
     f:SetMovable(true)
 
     f:SetScript("OnMouseDown", function(self, button) if button == "LeftButton" then self:StartMoving() end end)
@@ -205,8 +196,8 @@ local function RegisterAddonMenus()
         "MENU_UNIT_PLAYER", "MENU_UNIT_TARGET", "MENU_UNIT_ENEMY_PLAYER",
         "MENU_UNIT_PARTY", "MENU_UNIT_RAID_PLAYER", "MENU_UNIT_FRIEND",
 
-        -- Chat Integration
-        "MENU_CHAT_PLAYER", "MENU_UNIT_BNET_FRIEND",
+        -- Battle.net Friends List & Whispers
+        "MENU_UNIT_BN_FRIEND",
 
         -- Guild & Communities Roster Windows
         "MENU_UNIT_COMMUNITIES_MEMBER", "MENU_UNIT_COMMUNITIES_GUILD_MEMBER",
@@ -214,10 +205,8 @@ local function RegisterAddonMenus()
         -- LFG Menus
         "MENU_LFG_FRAME_SEARCH_ENTRY", "MENU_LFG_FRAME_MEMBER_APPLY",
 
-        -- --- ADDED FOR BATTLE.NET FRIENDS LIST & WHISPERS ---
-        "MENU_BATTLE_NET_FRIEND",
-        "MENU_BATTLE_NET_PRESENCE",
-        "MENU_CHAT_BATTLE_NET_FRIEND"
+        -- PvP Scoreboard & Recent Allies
+        "MENU_UNIT_PVP_SCOREBOARD", "MENU_UNIT_RECENT_ALLY", "MENU_UNIT_RECENT_ALLY_OFFLINE",
     }
     for _, tag in ipairs(menuTags) do
         pcall(Menu.ModifyMenu, tag, AddCopyButton)
