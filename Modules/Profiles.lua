@@ -4,6 +4,7 @@ local DEFAULT_PROFILE = "__default"
 local EXPORT_PREFIX = "AddonProfil:1:" -- old addon name, kept so existing export strings still import
 
 local AP = {}
+ns.Profiles = AP
 
 local AddOns = C_AddOns or {}
 local EnableAddOn = AddOns.EnableAddOn or EnableAddOn
@@ -55,6 +56,9 @@ end
 local function IsProtectedAddon(name)
     return name == ADDON_NAME or GetAddOnMetadata(name, "X-Protected") == "true"
 end
+
+AP.EachAddonName = EachAddonName
+AP.IsProtectedAddon = IsProtectedAddon
 
 local function FilterProtected(list)
     local result = {}
@@ -271,6 +275,17 @@ function AP:FindNextProfileSlot()
             return i
         end
     end
+end
+
+function AP:GetSavedProfiles()
+    local data = self:EnsureData()
+    local slots = {}
+    for i = 1, PROFILE_LIMIT do
+        if data.AddonSet[i] then
+            slots[#slots + 1] = i
+        end
+    end
+    return slots
 end
 
 function AP:GetProfileAddons(profile)
@@ -493,6 +508,10 @@ function AP:PopulateProfilesMenu(level)
         AddMenuItem(level, self:GetProfileName(profile), { isTitle = 1 })
 
         if profile ~= DEFAULT_PROFILE then
+            AddMenuItem(level, "Edit Addons", { func = function()
+                CloseDropDownMenus(1)
+                AP:ShowEditor(profile)
+            end })
             AddMenuItem(level, "Save Current Addons Here", { func = function() AP:ShowCopyDialog(profile) end })
             AddMenuItem(level, "Export Profile", { func = function() AP:ShowExportDialog(profile) end })
             AddMenuItem(level, "Delete", { func = function() AP:DeleteProfile(profile) end })

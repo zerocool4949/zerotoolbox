@@ -23,7 +23,7 @@ function ns.SetOn(module, on)
 end
 
 function ns.Print(message)
-    DEFAULT_CHAT_FRAME:AddMessage("|cFF33FF99ZeroToolBox|r: " .. tostring(message))
+    DEFAULT_CHAT_FRAME:AddMessage("|cFF33FF99aZeroToolBox|r: " .. tostring(message))
 end
 
 local function State(module)
@@ -41,13 +41,17 @@ SlashCmdList.ZEROTOOLBOX = function(msg)
             return
         end
     end
+    if wanted == "edit" then
+        ns.Profiles:ShowEditor()
+        return
+    end
     -- The settings window can't be opened by addons in combat
     if wanted == "" and not InCombatLockdown() then
         ns.OpenOptions()
         return
     end
     ns.Print("/ztb opens the settings (not in combat)")
-    ns.Print("/ap opens the addon profiles")
+    ns.Print("/ap opens the addon profiles, /ztb edit edits them")
     ns.Print("/js sets the stealth effect. /ztb stealth turns it on or off (" .. State("stealth") .. ")")
     ns.Print("/ztb copy turns the right-click Copy Name-Realm on or off (" .. State("copy") .. ")")
 end

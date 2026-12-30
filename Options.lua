@@ -8,7 +8,7 @@ end
 
 local function CreateOptions()
     local layout
-    category, layout = Settings.RegisterVerticalLayoutCategory("ZeroToolBox")
+    category, layout = Settings.RegisterVerticalLayoutCategory("aZeroToolBox")
 
     local function Checkbox(key, name, tooltip, get, set)
         local setting = Settings.RegisterProxySetting(category, "ZeroToolBox_" .. key,
@@ -55,6 +55,11 @@ local function CreateOptions()
         HideUIPanel(SettingsPanel)
         SlashCmdList.ADDONPROFIL()
     end, "Load, save, import or export profiles with the button at the top left of the AddOns list.")
+
+    Button("Edit profiles", "Edit", function()
+        HideUIPanel(SettingsPanel)
+        ns.Profiles:ShowEditor()
+    end, "Shows which addons of a profile are no longer installed and which ones are not in it, and lets you change them.")
 
     Settings.RegisterAddOnCategory(category)
 end
