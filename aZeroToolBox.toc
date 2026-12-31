@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\aZeroToolBox\Media\Logo
 ## Author: Zerocool
 ## Notes: Addon profiles, stealth screen effect and right-click Copy Name-Realm. Options: /ztb
-## Version: 1.2.4
+## Version: 1.2.5
 ## X-Website: https://github.com/zerocool4949/zerotoolbox
 ## SavedVariables: ZeroToolBoxDB
 
